@@ -213,6 +213,10 @@ bundle 补丁按 `dsh.profile.bundles` 顺序应用（在 `dsh-web-app` 之后�
 | 极光 aurora | DeepSeek 蓝基因，通透现代 | `#4176e6` | `#5b8cff` | `#f6f7fb` | `#0f131c` |
 | 琥珀 amber | 暖咖啡色系，治愈复古 | `#c9771e` | `#e8a33d` | `#faf6ee` | `#1c1813` |
 | 墨玉 mono | 极简黑白灰，高对比专注 | `#2e2e33` | `#cfcfd4` | `#f7f7f8` | `#0d0d0f` |
+| QQ 2008 | 经典蓝白回忆杀，青春回来了 | `#1683ce` | `#2b8fce` | `#eaf1f8` | `#101a26` |
+| 赛博朋克 cyberpunk | 霓虹夜城，赛博心跳（动效家族） | `#d61f7f` | `#ff2d95` | `#f2f0fa` | `#0a0a12` |
+
+> 视觉验证：QQ2008 家族经独立视觉验证子 agent 检查（`docs/visual/VERIFY.md`），与 QQ2008 经典界面「基本一致 ✅」；模拟界面见 `docs/visual/qq2008.html`（浏览器打开可看效果）。Cyberpunk 家族见 `docs/visual/cyberpunk.html`。
 
 完整色值见 `src/themes/palettes.js: FAMILIES`；每个家族派生 89 token × 2 配色，覆盖全部别名/特定 token。
 

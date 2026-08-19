@@ -58,7 +58,16 @@ export const SkinPackSettingsSchema = z.object({
   /** 对话列表（侧边栏）背景。 */
   chatList: RegionSchema,
   /** 对话页面（中心区）背景。 */
-  chat: RegionSchema
+  chat: RegionSchema,
+  /** 动效配置。 */
+  effects: z
+    .object({
+      /** 动效总开关（壁纸缓动 / 切换过渡 / 霓虹氛围）。 */
+      enabled: z.boolean().default(true),
+      /** 霓虹氛围（光斑漂移 / 扫描线），仅 cyberpunk 家族生效。 */
+      neon: z.boolean().default(true)
+    })
+    .default({})
 });
 
 /** 用户偏好默认值（与 schema default 对齐，供 Host 无 settings 提供方时兜底）。 */
@@ -74,7 +83,8 @@ export const DEFAULT_PREFS = Object.freeze({
     fog: 'auto'
   }),
   chatList: Object.freeze({ kind: 'none', value: '', opacity: 0.35 }),
-  chat: Object.freeze({ kind: 'none', value: '', opacity: 0.35 })
+  chat: Object.freeze({ kind: 'none', value: '', opacity: 0.35 }),
+  effects: Object.freeze({ enabled: true, neon: true })
 });
 
 /** 规整一个区域背景对象（净化 + 缺省回填）。 */
@@ -121,6 +131,10 @@ export function normalizePrefs(value) {
       fog: WALLPAPER_FOGS.includes(wallpaper.fog) ? wallpaper.fog : 'auto'
     },
     chatList: normalizeRegion(src.chatList),
-    chat: normalizeRegion(src.chat)
+    chat: normalizeRegion(src.chat),
+    effects: {
+      enabled: typeof src.effects?.enabled === 'boolean' ? src.effects.enabled : DEFAULT_PREFS.effects.enabled,
+      neon: typeof src.effects?.neon === 'boolean' ? src.effects.neon : DEFAULT_PREFS.effects.neon
+    }
   };
 }

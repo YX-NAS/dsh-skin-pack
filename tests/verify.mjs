@@ -49,7 +49,11 @@ import {
 import { parseColor } from '../src/shared/color.js';
 
 const defs = buildThemeDefinitions();
-assert.equal(defs.length, 6, '3 家族 × 2 配色 = 6 个主题定义');
+assert.equal(defs.length, 10, '5 家族 × 2 配色 = 10 个主题定义');
+assert.ok(defs.some((d) => d.id === 'qq2008-light'), 'QQ2008 家族已注册');
+assert.ok(defs.some((d) => d.id === 'qq2008-dark'), 'QQ2008 深色已注册');
+assert.ok(defs.some((d) => d.id === 'cyberpunk-light'), 'Cyberpunk 家族已注册');
+assert.ok(defs.some((d) => d.id === 'cyberpunk-dark'), 'Cyberpunk 深色已注册');
 for (const def of defs) {
   assert.equal(Object.keys(def.tokens).length, Object.keys(TOKEN_ROLES).length, `${def.id} token 全覆盖`);
   for (const [name, value] of Object.entries(def.tokens)) {
@@ -108,7 +112,7 @@ assert.equal(rp['--dsw-specific-sidebar-fill'].light, '#1a1b1e', 'chatList 纯�
 assert.equal(rp['--dsw-specific-sidebar-fill'].dark, '#1a1b1e', '区域值不随配色变（双值相同）');
 assert.ok(rp['--dsw-alias-bg-base'].light.includes('https://x/chat.png'), 'chat 图片覆盖 bg-base');
 assert.ok(!rp['--dsw-alias-bg-base'].light.includes('0.65'), '区域背景不透全局壁纸');
-console.log('✓ 调色板：6 定义 × 89 token；背景层/区域背景（颜色·图片·遮罩·优先级）正确');
+console.log('✓ 调色板：10 定义（含 QQ2008/Cyberpunk）× 89 token；背景层/区域背景（颜色·图片·遮罩·优先级）正确');
 
 /* ── 2. 契约常量（零依赖，离线可跑） ─────────────────────────── */
 import { ACCENT_HEX, themeId, parseThemeId, ROUTE_PREFIX } from '../src/shared/constants.js';
@@ -170,6 +174,12 @@ try {
   assert.equal(normalizePrefs({ chatList: { kind: 'color', value: 'zzz' } }).chatList.value, 'zzz', '区域 color 的 value 只截断不清空（hex 校验在消费侧 regionBackground）');
   assert.equal(normalizePrefs({ chat: { opacity: 5 } }).chat.opacity, 0.9, 'chat 越界 opacity clamp 到 0.9');
   assert.equal(normalizePrefs({ chat: { value: 'x'.repeat(3000) } }).chat.value.length, 2048, 'chat value 截断到 2048');
+  // 动效（effects）：布尔净化
+  assert.deepEqual(normalizePrefs({}).effects, { enabled: true, neon: true }, 'effects 缺省全开');
+  assert.equal(normalizePrefs({ effects: { enabled: 'yes' } }).effects.enabled, true, '非布尔 enabled 回落默认');
+  assert.equal(normalizePrefs({ effects: { enabled: false } }).effects.enabled, false, '合法 false 保留');
+  assert.equal(normalizePrefs({ effects: { neon: 1 } }).effects.neon, true, '非布尔 neon 回落默认');
+  assert.equal(normalizePrefs({ effects: null }).effects.neon, true, 'effects 非对象回落默认');
   const inputObj = { family: 'amber' };
   const normalized = normalizePrefs(inputObj);
   assert.equal(inputObj.family, 'amber', 'normalizePrefs 不修改入参');
@@ -342,6 +352,26 @@ const source = readFileSync(bundlePath, 'utf8');
 
 const styleTags = [];
 const wallpaperDiv = { style: {}, className: '', remove() { this.removed = true; } };
+// 页面级元素（霓虹氛围层等插件自有 DOM）挂在 body.children，remove 从中移除。
+// 语义对齐真实 DOM：createElement 仅创建（不挂载），appendChild 幂等挂载。
+const bodyChildren = [];
+const pageEl = (id) => {
+  const el = {
+    id,
+    className: '',
+    style: {},
+    dataset: {},
+    children: [],
+    append(...nodes) {
+      for (const n of nodes) this.children.push(n);
+    },
+    remove() {
+      const at = bodyChildren.indexOf(el);
+      if (at !== -1) bodyChildren.splice(at, 1);
+    }
+  };
+  return el;
+};
 let setThemeCalls = [];
 const layerCalls = [];
 const registered = {};
@@ -411,12 +441,19 @@ const fakeDocument = {
       styleTags.push(el);
       return el;
     }
-    return { dataset: {}, style: {}, appendChild() {}, remove() {} };
+    return pageEl(''); // 普通元素（霓虹层等）挂在 body.children
   },
   getElementById(id) {
-    return id === 'dsh-skin-wallpaper' ? wallpaperDiv : null;
+    if (id === 'dsh-skin-wallpaper') return wallpaperDiv;
+    return bodyChildren.find((el) => el.id === id) ?? null;
   },
-  body: { appendChild() {} },
+  body: {
+    dataset: {},
+    children: bodyChildren,
+    appendChild(el) {
+      if (bodyChildren.indexOf(el) === -1) bodyChildren.push(el);
+    }
+  },
   head: { appendChild() {} },
   querySelector(sel) {
     const m = /^style\[data-plugin-css="([^"]+)"\]$/.exec(sel);
@@ -790,6 +827,33 @@ assert.equal(wallpaperDiv.style.display, 'block', '上传壁纸 DOM 显示');
 assert.ok(wallpaperDiv.style.backgroundImage.includes('/skin-pack/wallpaper/gen.png'), '上传壁纸 URL 写入 DOM');
 assert.equal(layerCalls.length, calls + 1, '上传触发壁纸层更新');
 
+// 动效 CSS：keyframes 齐全 + 过渡选择器正确（回归：曾写成重复 body 后代选择器导致永不命中）
+{
+  const skinCss = styleTags.map((s) => s.textContent).join('\n');
+  assert.ok(skinCss.includes('@keyframes skin-kenburns'), '壁纸缓动 keyframes 注入');
+  assert.ok(skinCss.includes('@keyframes skin-neon-drift'), '霓虹光斑 keyframes 注入');
+  assert.ok(skinCss.includes('@keyframes skin-neon-scan'), '扫描线 keyframes 注入');
+  assert.ok(skinCss.includes('#dsh-skin-neon'), '霓虹层样式注入');
+  assert.ok(skinCss.includes('body[data-ds-skin-effects="on"] *{transition:'), '过渡规则挂在 body data 属性');
+  assert.ok(!skinCss.includes('data-ds-skin-effects="on"] body['), '无重复 body 后代选择器（过渡必须可命中）');
+}
+// 动效：默认家族 aurora + effects 默认 → data 属性 on、无霓虹层
+assert.equal(fakeDocument.body.dataset.dsSkinEffects, 'on', '动效总开关默认 on');
+assert.ok(!fakeDocument.body.children.some((el) => el.id === 'dsh-skin-neon'), '非 cyberpunk 家族无霓虹层');
+// cyberpunk 家族 → 霓虹氛围层挂载（乐观路径同步生效）
+api2.setFamily('cyberpunk');
+assert.ok(fakeDocument.body.children.some((el) => el.id === 'dsh-skin-neon'), 'cyberpunk 挂载霓虹氛围层');
+// 关闭动效 → data 属性 off + 霓虹层移除
+api2.setEffects({ enabled: false });
+assert.equal(fakeDocument.body.dataset.dsSkinEffects, 'off', '动效关闭 → data 属性 off');
+assert.ok(!fakeDocument.body.children.some((el) => el.id === 'dsh-skin-neon'), '动效关闭 → 霓虹层移除');
+// 关闭霓虹氛围（动效开）→ 层移除；恢复
+api2.setEffects({ enabled: true });
+api2.setEffects({ neon: false });
+assert.ok(!fakeDocument.body.children.some((el) => el.id === 'dsh-skin-neon'), '霓虹氛围关 → 层移除');
+api2.setEffects({ neon: true });
+api2.setFamily('aurora');
+
 // dispose 幂等：卸载清理调用两次不抛、不残留
 wallpaperDiv.removed = false;
 const cleanup2 = effects['skin-pack: cleanup']();
@@ -797,6 +861,7 @@ cleanup2();
 cleanup2();
 assert.equal(wallpaperDiv.removed, true, '清理移除壁纸 DOM');
 assert.equal(styleTags.length, 0, '清理移除样式标签');
+assert.equal(fakeDocument.body.dataset.dsSkinEffects, void 0, '清理移除动效 data 属性');
 console.log('✓ 客户端 bundle：三层同 source 替换（不先 dispose）/ dispose 幂等 / 多动作去重 / 壁纸 kind+fit 切换 / URL 引号转义 / javascript: 白名单 / 上传拒绝与成功 全部通过');
 
 /* ── 6. 打包器约束：非 seed 外部 import 必须构建报错（临时构造用例后还原） ── */

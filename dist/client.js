@@ -15,8 +15,15 @@ window.__ModuleLoader__.load({
      * 本模块必须保持零 import。
      */
 
-    /** 内置主题家族 id（每家族注册 light/dark 两个主题定义）。 */
-    const FAMILY_IDS = ['aurora', 'amber', 'mono'];
+    /**
+     * 内置主题家族 id（每家族注册 light/dark 两个主题定义）。
+     * 注意：FAMILY_IDS 必须与 palettes.js 的 FAMILIES 键完全一致——
+     * buildThemeDefinitions 与设置面板（client.js SkinSection）都按此迭代。
+     */
+    const FAMILY_IDS = ['aurora', 'amber', 'mono', 'qq2008', 'cyberpunk'];
+
+    /** 霓虹氛围专属家族（光斑漂移 / 扫描线等赛博动效仅此家族生效）。 */
+    const NEON_FAMILY = 'cyberpunk';
 
     /** 合法强调色 hex（'' = 家族默认）；normalizePrefs 净化与客户端取色器共用。 */
     const ACCENT_HEX = /^#[0-9a-f]{6}$/i;
@@ -75,6 +82,7 @@ window.__ModuleLoader__.load({
     exports.themeId = themeId;
     exports.parseThemeId = parseThemeId;
     exports.FAMILY_IDS = FAMILY_IDS;
+    exports.NEON_FAMILY = NEON_FAMILY;
     exports.ACCENT_HEX = ACCENT_HEX;
     exports.WALLPAPER_FITS = WALLPAPER_FITS;
     exports.WALLPAPER_FOGS = WALLPAPER_FOGS;
@@ -268,6 +276,44 @@ window.__ModuleLoader__.load({
           sidebar: '#111114', bubble: '#1b1b20',
           text: '#f1f1f3', subtext: '#9c9ca4', muted: '#5e5e66',
           brand: '#cfcfd4', ok: '#33a869', warn: '#c99433', err: '#d84c43'
+        }
+      },
+      qq2008: {
+        label: { zh: 'QQ 2008', en: 'QQ 2008' },
+        description: {
+          zh: '经典 QQ 2008 蓝白回忆杀，青春回来了',
+          en: 'Classic QQ 2008 blue-and-white nostalgia'
+        },
+        light: {
+          bg: '#eaf1f8', surface: '#ffffff', surface2: '#f4f8fc', surface3: '#e2ecf6',
+          sidebar: '#eaf1f8', bubble: '#e6f1fb',
+          text: '#1a2b3c', subtext: '#5a7186', muted: '#93a7bc',
+          brand: '#1683ce', ok: '#3f9e3f', warn: '#e88a1d', err: '#d64541'
+        },
+        dark: {
+          bg: '#101a26', surface: '#16222f', surface2: '#1b2a3a', surface3: '#21334a',
+          sidebar: '#131e2b', bubble: '#1b2e42',
+          text: '#e3edf5', subtext: '#93a7bc', muted: '#5e7390',
+          brand: '#2b8fce', ok: '#4fbe48', warn: '#f0a030', err: '#e05a55'
+        }
+      },
+      cyberpunk: {
+        label: { zh: '赛博朋克', en: 'Cyberpunk' },
+        description: {
+          zh: '霓虹夜城，赛博心跳',
+          en: 'Neon night city, cyber heartbeat'
+        },
+        light: {
+          bg: '#f2f0fa', surface: '#ffffff', surface2: '#f8f6ff', surface3: '#ece8f8',
+          sidebar: '#efecfa', bubble: '#f4edfd',
+          text: '#1c1830', subtext: '#5b5580', muted: '#9a93bd',
+          brand: '#d61f7f', ok: '#009f6e', warn: '#e08a00', err: '#d6336b'
+        },
+        dark: {
+          bg: '#0a0a12', surface: '#12121c', surface2: '#181826', surface3: '#1e1e30',
+          sidebar: '#0d0d18', bubble: '#16162a',
+          text: '#e8e6ff', subtext: '#9a94c4', muted: '#5d587f',
+          brand: '#ff2d95', ok: '#00ffa3', warn: '#ffb020', err: '#ff3b5c'
         }
       }
     };
@@ -698,7 +744,7 @@ window.__ModuleLoader__.load({
      */
     const { createElement: h } = __require("react");
     const { defineStore } = __require("@deepseek-ai/dsh-client-runtime/client");
-    const { ACCENT_HEX, BACKGROUND_KINDS, BOOT_GLOBAL, FAMILY_IDS, LAYER_ACCENT, LAYER_FAMILY, LAYER_WALLPAPER, LOCALE_NS, REGION_COLOR_PRESETS, ROUTE_PREFIX, SETTINGS_SLOT_ORDER, WALLPAPER_FITS, WALLPAPER_FOGS, WALLPAPER_KINDS } = __registry["./shared/constants.js"];
+    const { ACCENT_HEX, BACKGROUND_KINDS, BOOT_GLOBAL, FAMILY_IDS, LAYER_ACCENT, LAYER_FAMILY, LAYER_WALLPAPER, LOCALE_NS, NEON_FAMILY, REGION_COLOR_PRESETS, ROUTE_PREFIX, SETTINGS_SLOT_ORDER, WALLPAPER_FITS, WALLPAPER_FOGS, WALLPAPER_KINDS } = __registry["./shared/constants.js"];
     const { FAMILIES, accentOverrideTokens, backgroundOverrideTokens, familyOverrideTokens } = __registry["./themes/palettes.js"];
 
     /** 所需客户端服务（cordis fiber inject）。 */
@@ -718,7 +764,8 @@ window.__ModuleLoader__.load({
         fog: 'auto'
       }),
       chatList: Object.freeze({ kind: 'none', value: '', opacity: 0.35 }),
-      chat: Object.freeze({ kind: 'none', value: '', opacity: 0.35 })
+      chat: Object.freeze({ kind: 'none', value: '', opacity: 0.35 }),
+      effects: Object.freeze({ enabled: true, neon: true })
     });
 
     /**
@@ -759,7 +806,15 @@ window.__ModuleLoader__.load({
           fog: WALLPAPER_FOGS.includes(w.fog) ? w.fog : CLIENT_DEFAULT_PREFS.wallpaper.fog
         },
         chatList: region(src.chatList),
-        chat: region(src.chat)
+        chat: region(src.chat),
+        effects: {
+          enabled:
+            typeof src.effects?.enabled === 'boolean'
+              ? src.effects.enabled
+              : CLIENT_DEFAULT_PREFS.effects.enabled,
+          neon:
+            typeof src.effects?.neon === 'boolean' ? src.effects.neon : CLIENT_DEFAULT_PREFS.effects.neon
+        }
       };
     }
 
@@ -823,6 +878,21 @@ window.__ModuleLoader__.load({
         `#${WALLPAPER_ID}.${WALLPAPER_ID}-stretch{background-size:100% 100%;}`,
         `#${WALLPAPER_ID}.${WALLPAPER_ID}-contain{background-size:contain;}`,
         `#${WALLPAPER_ID}.${WALLPAPER_ID}-cover{background-size:cover;}`,
+        // 壁纸缓动（Ken Burns）：effects.enabled 时缓慢缩放，避免呆板
+        `body[data-ds-skin-effects="on"] #${WALLPAPER_ID}{animation:skin-kenburns 30s ease-in-out infinite alternate;}`,
+        `@keyframes skin-kenburns{from{transform:scale(1) translate(0,0);}to{transform:scale(1.08) translate(-1.2%,-1.2%);}}`,
+        // 霓虹氛围层（cyberpunk 专属）：光斑漂移 + 扫描线。纯插件自有 DOM，
+        // z-index:-1 与壁纸同层、透过半透明表面可见；pointer-events:none 不挡交互
+        `#dsh-skin-neon{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;}`,
+        `#dsh-skin-neon .skin-neon-orb{position:absolute;width:46vw;height:46vw;border-radius:50%;filter:blur(70px);opacity:0.5;mix-blend-mode:screen;}`,
+        `#dsh-skin-neon .skin-neon-orb-a{background:radial-gradient(circle,#ff2d95 0%,rgba(255,45,149,0) 70%);top:-12%;left:-8%;animation:skin-neon-drift 16s ease-in-out infinite alternate;}`,
+        `#dsh-skin-neon .skin-neon-orb-b{background:radial-gradient(circle,#00e5ff 0%,rgba(0,229,255,0) 70%);bottom:-14%;right:-10%;animation:skin-neon-drift 20s ease-in-out infinite alternate-reverse;}`,
+        `@keyframes skin-neon-drift{from{transform:translate(0,0) scale(1);}to{transform:translate(6vw,5vh) scale(1.15);}}`,
+        `#dsh-skin-neon .skin-neon-scan{position:absolute;left:0;right:0;height:120px;top:-20%;background:linear-gradient(180deg,rgba(0,229,255,0) 0%,rgba(0,229,255,0.07) 50%,rgba(0,229,255,0) 100%);animation:skin-neon-scan 7s linear infinite;}`,
+        `@keyframes skin-neon-scan{from{top:-20%;}to{top:120%;}}`,
+        // 主题/深浅切换的平滑过渡（限常见属性、短时长；选择器挂在 body 的
+        // data 属性上，避免对禁用状态也生效）
+        `body[data-ds-skin-effects="on"] *{transition:background-color .22s ease,color .22s ease,border-color .22s ease,box-shadow .22s ease,fill .22s ease;}`,
         `.skin-pack-card{border:1px solid var(--dsw-alias-border-l2);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;}`,
         `.skin-pack-label{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:18px;}`,
         `.skin-pack-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}`,
@@ -860,6 +930,47 @@ window.__ModuleLoader__.load({
         }
       }
       return el;
+    }
+
+    /* ───────────────────────── 动效层（霓虹氛围 / 壁纸缓动 / 过渡） ───────────────────────── */
+
+    const NEON_ID = 'dsh-skin-neon';
+
+    /** 创建/复用霓虹氛围层（两个光斑 + 扫描线，纯插件自有 DOM）。 */
+    function neonEl() {
+      let el = document.getElementById(NEON_ID);
+      if (el === null) {
+        el = document.createElement('div');
+        el.id = NEON_ID;
+        const orbA = document.createElement('div');
+        orbA.className = 'skin-neon-orb skin-neon-orb-a';
+        const orbB = document.createElement('div');
+        orbB.className = 'skin-neon-orb skin-neon-orb-b';
+        const scan = document.createElement('div');
+        scan.className = 'skin-neon-scan';
+        el.append(orbA, orbB, scan);
+        if (document.body) document.body.appendChild(el);
+      }
+      return el;
+    }
+
+    /**
+     * 同步动效状态到 DOM：
+     *   body[data-ds-skin-effects] —— 动效总开关（壁纸缓动 / 全局过渡 CSS 选择器）；
+     *   霓虹氛围层 —— 仅 cyberpunk 家族 + effects.enabled + effects.neon 时挂载。
+     * 这些 data 属性与氛围层均为插件自有状态，不触碰框架样式。
+     */
+    function syncEffects(prefs) {
+      if (!document.body) return;
+      const enabled = prefs.effects?.enabled !== false;
+      const neonOn = enabled && prefs.effects?.neon !== false && prefs.family === NEON_FAMILY;
+      document.body.dataset.dsSkinEffects = enabled ? 'on' : 'off';
+      if (neonOn) {
+        const el = neonEl();
+        el.style.display = 'block';
+      } else {
+        document.getElementById(NEON_ID)?.remove();
+      }
     }
 
     /**
@@ -1193,6 +1304,31 @@ window.__ModuleLoader__.load({
       ]);
     }
 
+    /** 动效设置卡片：总开关 + 霓虹氛围（仅 cyberpunk 生效）。 */
+    function renderEffects(api, t, prefs) {
+      const effects = prefs.effects ?? { enabled: true, neon: true };
+      const pill = (label, pressed, onClick, hint) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'skin-pack-pill',
+            'aria-pressed': pressed,
+            title: hint,
+            onClick
+          },
+          label
+        );
+      return h('div', { className: 'skin-pack-card' }, [
+        h('div', { className: 'skin-pack-label', key: 'l' }, t('effects.title')),
+        h('div', { className: 'skin-pack-row', key: 'enabled' }, [
+          pill(t('effects.enabled'), effects.enabled !== false, () => api.setEffects({ enabled: !(effects.enabled !== false) })),
+          pill(t('effects.neon'), effects.neon !== false, () => api.setEffects({ neon: !(effects.neon !== false) }), t('effects.neon.hint'))
+        ]),
+        h('div', { className: 'skin-pack-label', key: 'hint' }, t('effects.neon.hint'))
+      ]);
+    }
+
     function SkinSection({ t, useStore, api }) {
       const prefs = useStore((s) => s.prefs);
       const wallpaperUrl = useStore((s) => s.wallpaperUrl);
@@ -1248,6 +1384,7 @@ window.__ModuleLoader__.load({
         renderWallpaper(api, t, prefs),
         renderRegion(api, t, prefs, 'chatList', 'region.chatList.title'),
         renderRegion(api, t, prefs, 'chat', 'region.chat.title'),
+        renderEffects(api, t, prefs),
         wallpaperUrl !== null && prefs.wallpaper.kind !== 'none'
           ? h('div', { className: 'skin-pack-label', key: 'prev' }, t('wallpaper.preview'))
           : null,
@@ -1265,6 +1402,10 @@ window.__ModuleLoader__.load({
       'family.desc.aurora': 'DeepSeek 蓝基因，通透现代',
       'family.desc.amber': '暖咖啡色系，治愈复古',
       'family.desc.mono': '极简黑白灰，高对比专注',
+      'family.qq2008': 'QQ 2008',
+      'family.desc.qq2008': '经典 QQ 2008 蓝白回忆杀',
+      'family.cyberpunk': '赛博朋克',
+      'family.desc.cyberpunk': '霓虹夜城，赛博心跳',
       'scheme.light': '浅色',
       'scheme.dark': '深色',
       'scheme.system': '跟随系统',
@@ -1292,6 +1433,10 @@ window.__ModuleLoader__.load({
       'region.kind.upload': '本地上传',
       'region.mask': '遮罩强度',
       'region.custom': '自定义颜色',
+      'effects.title': '动效',
+      'effects.enabled': '动效开关（壁纸缓动 + 切换过渡）',
+      'effects.neon': '霓虹氛围（光斑 + 扫描线）',
+      'effects.neon.hint': '仅赛博朋克家族生效',
       'error.persist': '保存失败，已回滚',
       'error.upload': '上传失败'
     };
@@ -1304,6 +1449,10 @@ window.__ModuleLoader__.load({
       'family.desc.aurora': 'DeepSeek-blue DNA, airy and modern',
       'family.desc.amber': 'Warm coffee tones, cozy vintage',
       'family.desc.mono': 'Minimal monochrome, high-contrast focus',
+      'family.qq2008': 'QQ 2008',
+      'family.desc.qq2008': 'Classic QQ 2008 blue-and-white nostalgia',
+      'family.cyberpunk': 'Cyberpunk',
+      'family.desc.cyberpunk': 'Neon night city, cyber heartbeat',
       'scheme.light': 'Light',
       'scheme.dark': 'Dark',
       'scheme.system': 'System',
@@ -1331,6 +1480,10 @@ window.__ModuleLoader__.load({
       'region.kind.upload': 'Upload',
       'region.mask': 'Mask intensity',
       'region.custom': 'Custom color',
+      'effects.title': 'Effects',
+      'effects.enabled': 'Effects (wallpaper drift + theme transition)',
+      'effects.neon': 'Neon ambience (orbs + scanline)',
+      'effects.neon.hint': 'Cyberpunk family only',
       'error.persist': 'Save failed, reverted',
       'error.upload': 'Upload failed'
     };
@@ -1386,6 +1539,7 @@ window.__ModuleLoader__.load({
       const applyAll = (nextPrefs) => {
         applyLayers(ctx.theme, nextPrefs, state);
         syncWallpaper(nextPrefs, wallpaperUrl);
+        syncEffects(nextPrefs);
       };
       const push = () => bound?.apply(prefs, wallpaperUrl);
 
@@ -1468,6 +1622,10 @@ window.__ModuleLoader__.load({
         setRegion(key, patch) {
           commit({ ...prefs, [key]: { ...prefs[key], ...patch } });
         },
+        /** 动效配置更新（总开关 / 霓虹氛围）。 */
+        setEffects(patch) {
+          commit({ ...prefs, effects: { ...prefs.effects, ...patch } });
+        },
         /**
          * 上传本地图片：target 决定落地到全局壁纸（wallpaper）还是某个区域
          * （chatList / chat）。上传成功先乐观更新 URL，再 commit 持久化；
@@ -1528,12 +1686,14 @@ window.__ModuleLoader__.load({
           /* 引导数据缺失且路由不可用：保持默认，仅缺壁纸 */
         });
 
-      // 清理：移除全部覆盖层、壁纸 DOM 与样式标签（HMR 重挂载前无残留）。
+      // 清理：移除全部覆盖层、壁纸/霓虹 DOM、data 属性与样式标签（HMR 重挂载前无残留）。
       ctx.effect(() => () => {
         state.familyDispose?.();
         state.accentDispose?.();
         state.wpDispose?.();
         document.getElementById(WALLPAPER_ID)?.remove();
+        document.getElementById(NEON_ID)?.remove();
+        delete document.body?.dataset.dsSkinEffects;
         document.querySelector(`style[data-plugin-css="${WALLPAPER_ID}-styles"]`)?.remove();
       }, 'skin-pack: cleanup');
 

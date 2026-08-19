@@ -5,8 +5,15 @@
  * 本模块必须保持零 import。
  */
 
-/** 内置主题家族 id（每家族注册 light/dark 两个主题定义）。 */
-export const FAMILY_IDS = ['aurora', 'amber', 'mono'];
+/**
+ * 内置主题家族 id（每家族注册 light/dark 两个主题定义）。
+ * 注意：FAMILY_IDS 必须与 palettes.js 的 FAMILIES 键完全一致——
+ * buildThemeDefinitions 与设置面板（client.js SkinSection）都按此迭代。
+ */
+export const FAMILY_IDS = ['aurora', 'amber', 'mono', 'qq2008', 'cyberpunk'];
+
+/** 霓虹氛围专属家族（光斑漂移 / 扫描线等赛博动效仅此家族生效）。 */
+export const NEON_FAMILY = 'cyberpunk';
 
 /** 合法强调色 hex（'' = 家族默认）；normalizePrefs 净化与客户端取色器共用。 */
 export const ACCENT_HEX = /^#[0-9a-f]{6}$/i;

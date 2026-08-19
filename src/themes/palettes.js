@@ -81,6 +81,44 @@ export const FAMILIES = {
       text: '#f1f1f3', subtext: '#9c9ca4', muted: '#5e5e66',
       brand: '#cfcfd4', ok: '#33a869', warn: '#c99433', err: '#d84c43'
     }
+  },
+  qq2008: {
+    label: { zh: 'QQ 2008', en: 'QQ 2008' },
+    description: {
+      zh: '经典 QQ 2008 蓝白回忆杀，青春回来了',
+      en: 'Classic QQ 2008 blue-and-white nostalgia'
+    },
+    light: {
+      bg: '#eaf1f8', surface: '#ffffff', surface2: '#f4f8fc', surface3: '#e2ecf6',
+      sidebar: '#eaf1f8', bubble: '#e6f1fb',
+      text: '#1a2b3c', subtext: '#5a7186', muted: '#93a7bc',
+      brand: '#1683ce', ok: '#3f9e3f', warn: '#e88a1d', err: '#d64541'
+    },
+    dark: {
+      bg: '#101a26', surface: '#16222f', surface2: '#1b2a3a', surface3: '#21334a',
+      sidebar: '#131e2b', bubble: '#1b2e42',
+      text: '#e3edf5', subtext: '#93a7bc', muted: '#5e7390',
+      brand: '#2b8fce', ok: '#4fbe48', warn: '#f0a030', err: '#e05a55'
+    }
+  },
+  cyberpunk: {
+    label: { zh: '赛博朋克', en: 'Cyberpunk' },
+    description: {
+      zh: '霓虹夜城，赛博心跳',
+      en: 'Neon night city, cyber heartbeat'
+    },
+    light: {
+      bg: '#f2f0fa', surface: '#ffffff', surface2: '#f8f6ff', surface3: '#ece8f8',
+      sidebar: '#efecfa', bubble: '#f4edfd',
+      text: '#1c1830', subtext: '#5b5580', muted: '#9a93bd',
+      brand: '#d61f7f', ok: '#009f6e', warn: '#e08a00', err: '#d6336b'
+    },
+    dark: {
+      bg: '#0a0a12', surface: '#12121c', surface2: '#181826', surface3: '#1e1e30',
+      sidebar: '#0d0d18', bubble: '#16162a',
+      text: '#e8e6ff', subtext: '#9a94c4', muted: '#5d587f',
+      brand: '#ff2d95', ok: '#00ffa3', warn: '#ffb020', err: '#ff3b5c'
+    }
   }
 };
 

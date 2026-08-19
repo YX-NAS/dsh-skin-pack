@@ -1,7 +1,7 @@
 {
   "name": "dsh-skin-pack",
-  "version": "0.2.0",
-  "description": "DSH Web 综合皮肤插件：多套主题家族（light/dark）+ 强调色自定义 + 壁纸背景层 + 对话列表/对话页面独立背景，全部走官方 --dsw-* token 与 ThemeRuntime 机制",
+  "version": "0.3.0",
+  "description": "DSH Web 综合皮肤插件：5 套主题家族（含 QQ2008/Cyberpunk）+ 强调色 + 壁纸 + 分区背景 + 动效，全部走官方 --dsw-* token 与 ThemeRuntime 机制",
   "keywords": [
     "dsh",
     "deepseek-harness",

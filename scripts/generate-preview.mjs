@@ -22,35 +22,19 @@ function rgb(color) {
   return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
 }
 
-const W = 1280;
+// 动态列布局：按家族数量计算卡片宽度（每家族一列，浅色在上、深色在下）
+const familyIds = Object.keys(FAMILIES);
+const COLS = familyIds.length;
+const W = 1320;
 const H = 420;
-const CARD_W = 356;
+const MARGIN = 48;
+const GAP = 22;
+const CARD_W = Math.floor((W - MARGIN * 2 - GAP * (COLS - 1)) / COLS);
 const CARD_H = 240;
-const GAP = 24;
-const startX = 56;
+const startX = MARGIN;
 const startY = 128;
-
-const cards = [];
-let cx = startX;
-for (const [fid, family] of Object.entries(FAMILIES)) {
-  for (const scheme of ['light', 'dark']) {
-    const roles = familyRoles(family, scheme);
-    cards.push({
-      fid,
-      scheme,
-      label: `${family.label.zh} · ${scheme === 'light' ? '浅色' : '深色'}`,
-      bg: roles.bg,
-      surface: roles.surface,
-      text: roles.text,
-      brand: roles.brand,
-      border: roles.border2
-    });
-  }
-  cx += CARD_W + GAP;
-}
-// 三列布局：每家族一列（浅色在上、深色在下）
 const columnX = {};
-['aurora', 'amber', 'mono'].forEach((fid, i) => {
+familyIds.forEach((fid, i) => {
   columnX[fid] = startX + i * (CARD_W + GAP);
 });
 
@@ -63,7 +47,7 @@ let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" vi
   </defs>
   <rect width="${W}" height="${H}" fill="url(#bg)"/>
   <text x="${startX}" y="52" fill="#f2f4f8" font-size="34" font-weight="700">dsh-skin-pack</text>
-  <text x="${startX}" y="82" fill="#9aa4b8" font-size="17">DSH Web 皮肤插件 · 3 主题家族 × 浅深双模式 × 强调色 × 壁纸 × 区域背景</text>
+  <text x="${startX}" y="82" fill="#9aa4b8" font-size="17">DSH Web 皮肤插件 · ${COLS} 主题家族 × 浅深双模式 × 强调色 × 壁纸 × 分区背景 × 动效</text>
   <text x="${startX}" y="108" fill="#5b8cff" font-size="14">github.com/YX-NAS/dsh-skin-pack</text>
 `;
 
@@ -72,6 +56,8 @@ for (const [fid, family] of Object.entries(FAMILIES)) {
   const schemeL = familyRoles(family, 'light');
   const schemeD = familyRoles(family, 'dark');
   const paint = (roles, y) => {
+    const swatch = 48;
+    const swGap = (CARD_W - 32 - swatch * 4) / 3;
     const cards = [
       { label: '背景', c: roles.bg },
       { label: '表面', c: roles.surface },
@@ -80,13 +66,15 @@ for (const [fid, family] of Object.entries(FAMILIES)) {
     ];
     let inner = '';
     cards.forEach((card, i) => {
-      inner += `<rect x="${x + 16 + i * 72}" y="${y + 52}" width="56" height="56" rx="10" fill="${rgb(card.c)}" stroke="${rgb(roles.border3)}"/>`;
-      inner += `<text x="${x + 16 + i * 72 + 28}" y="${y + 132}" fill="${rgb(roles.muted)}" font-size="11" text-anchor="middle">${card.label}</text>`;
+      const sx = x + 16 + i * (swatch + swGap);
+      inner += `<rect x="${sx}" y="${y + 48}" width="${swatch}" height="${swatch}" rx="9" fill="${rgb(card.c)}" stroke="${rgb(roles.border3)}"/>`;
+      inner += `<text x="${sx + swatch / 2}" y="${y + 124}" fill="${rgb(roles.muted)}" font-size="10.5" text-anchor="middle">${card.label}</text>`;
     });
-    inner += `<rect x="${x + 16}" y="${y + 148}" width="324" height="26" rx="6" fill="${rgb(roles.surface)}" stroke="${rgb(roles.border2)}"/>`;
-    inner += `<rect x="${x + 16}" y="${y + 148}" width="140" height="26" rx="6" fill="${rgb(roles.brand)}"/>`;
-    inner += `<text x="${x + 16 + 70}" y="${y + 165}" fill="${rgb(roles.onBrand)}" font-size="12" text-anchor="middle">主要操作</text>`;
-    inner += `<text x="${x + 16 + 236}" y="${y + 165}" fill="${rgb(roles.subtext)}" font-size="12" text-anchor="middle">${family.label.zh}</text>`;
+    const barW = CARD_W - 32;
+    inner += `<rect x="${x + 16}" y="${y + 140}" width="${barW}" height="24" rx="6" fill="${rgb(roles.surface)}" stroke="${rgb(roles.border2)}"/>`;
+    inner += `<rect x="${x + 16}" y="${y + 140}" width="${Math.min(140, barW * 0.43)}" height="24" rx="6" fill="${rgb(roles.brand)}"/>`;
+    inner += `<text x="${x + 16 + Math.min(70, barW * 0.22)}" y="${y + 156}" fill="${rgb(roles.onBrand)}" font-size="11.5" text-anchor="middle">主要操作</text>`;
+    inner += `<text x="${x + 16 + barW * 0.7}" y="${y + 156}" fill="${rgb(roles.subtext)}" font-size="11.5" text-anchor="middle">${family.label.zh}</text>`;
     return inner;
   };
   svg += `<g>`;

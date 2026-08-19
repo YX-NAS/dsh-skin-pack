@@ -1,0 +1,18 @@
+# dsh-skin-pack bundle patch — 综合皮肤插件。
+#
+# 作为 `dsh.bundle.patch` 声明：`dsh plugin --profile web add <包>` 安装后，
+# reconcile 会把本包追加进 `dsh.profile.bundles`，下次启动本补丁自动生效——
+# 无需手改 profile 的 cordis.patch.yml。
+#
+# 本补丁只做一件事：把皮肤插件行挂进配置树。该行同时是
+#   - 一个 Host 行（main = src/host.js：settings 注册 + HTTP 路由 + 预置引导）
+#   - 一个 dsh.client 行（exports["./client"]：浏览器半，client-modules 扫描
+#     本行后把客户端 bundle 注入 __DSH_BOOT__ 图，并在页面里运行 apply）
+#
+# 插入位置：bundle 补丁按 dsh.profile.bundles 顺序应用，本包排在
+# dsh-web-app 之后，insert 追加在列表尾部 → 皮肤行在 ui-theme 之后挂载，
+# 因此浏览器 apply 时 ctx.theme（ThemeRuntime 服务）必然可用。
+
+- insert:
+    - id: skin-pack
+      name: 'dsh-skin-pack'

@@ -8,6 +8,8 @@
 
 DeepSeek Harness Web（`dsh web`）的皮肤插件：**3 套主题家族 × 浅/深双模式 + 强调色自定义 + 壁纸背景层 + 对话列表/对话页面独立背景**，全部走官方 `--dsw-*` 设计 token 与 `ctx.theme` 机制，不 hack 框架 DOM。
 
+![dsh-skin-pack 预览](docs/preview.svg)
+
 设计文档见 [docs/DESIGN.md](docs/DESIGN.md)（原始设计）；最终实施方案见 [docs/PLAN.md](docs/PLAN.md)；源码级审核结论见 [docs/REVIEW.md](docs/REVIEW.md)。
 
 ## 功能
